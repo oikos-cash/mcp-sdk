@@ -1,0 +1,70 @@
+{
+  "name": "oikos-sdk",
+  "version": "1.0.0",
+  "description": "Oikos Protocol SDK for AI agents — launch tokens, trade, lend, stake on BSC",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "oikos-mcp-server": "./dist/bin/oikos-mcp-server.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "oikos",
+    "defi",
+    "bsc",
+    "sdk",
+    "ai-agent",
+    "mcp",
+    "model-context-protocol",
+    "trading",
+    "launchpad",
+    "uniswap-v3",
+    "lending",
+    "staking",
+    "protocol-owned-liquidity"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oikos-cash/oikos-sdk"
+  },
+  "homepage": "https://oikos.cash",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "ethers": "^6.11.0",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/ws": "^8.5.10",
+    "tsup": "^8.0.1",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

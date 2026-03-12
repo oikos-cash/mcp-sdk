@@ -1,3 +1,4 @@
+import { formatEther } from 'ethers';
 import type {
   OHLCParams,
   OHLCCandle,
@@ -6,14 +7,19 @@ import type {
   VaultSummary,
 } from '../types.js';
 import { NetworkError, OikosErrorCode } from '../errors.js';
+import { OikosProvider } from '../core/provider.js';
+import { ModelHelperABI } from '../abis/index.js';
+import { getProtocolAddresses } from '../config.js';
 
 export class MarketDataModule {
   private apiBaseUrl: string;
   private ohlcApiUrl: string;
+  private core?: OikosProvider;
 
-  constructor(apiBaseUrl: string, ohlcApiUrl?: string) {
+  constructor(apiBaseUrl: string, ohlcApiUrl?: string, core?: OikosProvider) {
     this.apiBaseUrl = apiBaseUrl;
     this.ohlcApiUrl = ohlcApiUrl ?? apiBaseUrl;
+    this.core = core;
   }
 
   async getOHLC(params: OHLCParams): Promise<OHLCCandle[]> {
@@ -70,16 +76,34 @@ export class MarketDataModule {
       const vaults = await this.fetchJson<VaultSummary[]>(
         `${this.apiBaseUrl}/vaults`,
       );
-      return vaults.map((v) => ({
+      const markets = vaults.map((v) => ({
         vaultAddress: v.address,
         tokenSymbol: v.tokenSymbol,
         tokenName: v.tokenName,
         poolAddress: v.poolAddress,
         spotPrice: v.spotPriceX96 ?? '0',
-        imv: v.newFloor ?? '0',
+        imv: '0',
         liquidityRatio: v.liquidityRatio ?? '0',
         circulatingSupply: v.circulatingSupply ?? '0',
       }));
+
+      // Fetch real IMV on-chain for each vault if provider is available
+      if (this.core) {
+        const addresses = getProtocolAddresses(this.core.chainId);
+        const modelHelper = this.core.getContract(addresses.modelHelper, ModelHelperABI);
+        await Promise.all(
+          markets.map(async (m) => {
+            try {
+              const imv = await modelHelper.getIntrinsicMinimumValue(m.vaultAddress);
+              m.imv = formatEther(imv);
+            } catch {
+              // Vault may have no liquidity deployed yet
+            }
+          }),
+        );
+      }
+
+      return markets;
     } catch {
       return [];
     }

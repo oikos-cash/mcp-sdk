@@ -201,6 +201,22 @@ export class TradingModule {
       let minAmountOut = 0n;
       if (params.minAmountOut) {
         minAmountOut = parseEther(params.minAmountOut);
+      } else {
+        // Contract requires minAmountOut > 0 for non-limit-order swaps
+        try {
+          const quote = await this.getQuote({
+            tokenIn: params.tokenIn,
+            tokenOut: this.wbnbAddress,
+            amountIn: params.amountIn,
+          });
+          const minOut = parseFloat(quote.amountOut) * (1 - slippage / 100);
+          minAmountOut = parseEther(minOut.toFixed(18));
+        } catch {
+          // Fallback: use spot price with slippage to compute minimum
+          const expectedOut = (parseFloat(spotPrice.price) * parseFloat(params.amountIn));
+          const minOut = expectedOut * (1 - slippage / 100);
+          minAmountOut = parseEther(minOut.toFixed(18));
+        }
       }
 
       const method = isNativeSell ? 'sellTokensETH' : 'sellTokens';

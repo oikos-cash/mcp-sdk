@@ -59,8 +59,11 @@ export class LendingModule {
         const collateralWei = parseEther(collateralRequired);
         await this.core.ensureAllowance(token0, params.vaultAddress, collateralWei);
       }
-    } catch {
-      // Approval failed — transaction may still work or will revert
+    } catch (error: any) {
+      throw new ValidationError(
+        `Collateral preparation failed: ${error.reason ?? error.message ?? error}`,
+        { field: 'collateral' },
+      );
     }
 
     const result = await this.core.executeWrite(extVault, 'borrow', [

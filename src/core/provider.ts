@@ -15,7 +15,7 @@ import {
 } from 'ethers';
 import { ERC20ABI } from '../abis/index.js';
 import type { OikosSDKConfig, TransactionResult, TransactionReceiptData } from '../types.js';
-import { OikosError, OikosErrorCode, ContractError, mapRevertToErrorCode } from '../errors.js';
+import { OikosError, OikosErrorCode, ContractError, decodeRevertReason } from '../errors.js';
 import { DEFAULTS } from '../config.js';
 
 export class OikosProvider {
@@ -174,10 +174,10 @@ export class OikosProvider {
       const gas = await this.estimateGas(contract, method, args, value);
       return { success: true, result: result as T, gasEstimate: gas };
     } catch (error: any) {
-      const code = error.data ? mapRevertToErrorCode(error.data) : OikosErrorCode.SIMULATION_FAILED;
+      const revertInfo = error.data ? decodeRevertReason(error.data) : null;
       return {
         success: false,
-        error: error.reason || error.message,
+        error: revertInfo?.message ?? error.reason ?? error.message,
         gasEstimate: undefined,
       };
     }
@@ -217,11 +217,12 @@ export class OikosProvider {
       const tx: ContractTransactionResponse = await contract[method](...args, txOpts);
       return this.wrapTx(tx);
     } catch (error: any) {
-      const code = error.data ? mapRevertToErrorCode(error.data) : OikosErrorCode.TX_REVERTED;
+      const revertInfo = error.data ? decodeRevertReason(error.data) : null;
+      const message = revertInfo?.message ?? error.reason ?? error.message;
       throw new ContractError(
-        `Transaction failed: ${error.reason || error.message}`,
-        code,
-        { revertReason: error.reason, transactionHash: error.hash },
+        `Transaction failed: ${message}`,
+        revertInfo?.code ?? OikosErrorCode.TX_REVERTED,
+        { revertReason: message, transactionHash: error.hash },
       );
     }
   }

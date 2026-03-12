@@ -17,6 +17,11 @@ export const ExchangeHelperABI = [
     "name": "buyTokens",
     "inputs": [
       {
+        "name": "vaultAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
         "name": "pool",
         "type": "address",
         "internalType": "address"
@@ -59,6 +64,11 @@ export const ExchangeHelperABI = [
     "type": "function",
     "name": "buyTokensWETH",
     "inputs": [
+      {
+        "name": "vaultAddress",
+        "type": "address",
+        "internalType": "address"
+      },
       {
         "name": "pool",
         "type": "address",
@@ -108,6 +118,11 @@ export const ExchangeHelperABI = [
     "name": "sellTokens",
     "inputs": [
       {
+        "name": "vaultAddress",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
         "name": "pool",
         "type": "address",
         "internalType": "address"
@@ -155,6 +170,11 @@ export const ExchangeHelperABI = [
     "type": "function",
     "name": "sellTokensETH",
     "inputs": [
+      {
+        "name": "vaultAddress",
+        "type": "address",
+        "internalType": "address"
+      },
       {
         "name": "pool",
         "type": "address",

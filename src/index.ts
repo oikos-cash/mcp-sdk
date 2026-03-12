@@ -44,7 +44,7 @@ export class OikosSDK {
     this.lending = new LendingModule(this.provider, this.apiBaseUrl);
     this.staking = new StakingModule(this.provider);
     this.presale = new PresaleModule(this.provider);
-    this.marketData = new MarketDataModule(this.apiBaseUrl, ohlcApiUrl);
+    this.marketData = new MarketDataModule(this.apiBaseUrl, ohlcApiUrl, this.provider);
     this.referral = new ReferralModule(this.apiBaseUrl, this.provider);
     this.events = new EventsModule(wsUrl);
   }

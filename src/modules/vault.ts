@@ -83,7 +83,7 @@ export class VaultModule {
       presaleContract: null,
       stakingContract,
       sTokenAddress,
-      imv: formatEther(vaultInfoRaw.newFloor ?? 0n),
+      imv: await this.getIMV(vaultAddress).catch(() => '0'),
       spotPrice: this.sqrtPriceX96ToPrice(vaultInfoRaw.spotPriceX96 ?? 0n),
       liquidityRatio: formatEther(vaultInfoRaw.liquidityRatio ?? 0n),
       circulatingSupply: formatEther(vaultInfoRaw.circulatingSupply ?? 0n),

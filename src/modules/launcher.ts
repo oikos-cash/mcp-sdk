@@ -1,6 +1,6 @@
 import { parseEther, ZeroAddress, Contract } from 'ethers';
 import { OikosProvider } from '../core/provider.js';
-import { NomaFactoryABI, BaseVaultABI } from '../abis/index.js';
+import { OikosFactoryABI, BaseVaultABI } from '../abis/index.js';
 import { getProtocolAddresses, DEFAULTS } from '../config.js';
 import { ValidationError, OikosErrorCode } from '../errors.js';
 import type {
@@ -107,7 +107,7 @@ export class LauncherModule {
     this.validate(params);
     const { presaleParams, vaultParams, existingData } = this.buildArgs(params);
 
-    const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI, true);
+    const factory = this.core.getContract(this.factoryAddress, OikosFactoryABI, true);
     const value = params.presale ? parseEther(DEFAULTS.deploymentFee) : 0n;
 
     // Skip simulation for deploy — BSC RPC providers often fail staticCall
@@ -129,7 +129,7 @@ export class LauncherModule {
 
     try {
       const signerAddress = await this.core.getAddress();
-      const factoryRead = this.core.getContract(this.factoryAddress, NomaFactoryABI);
+      const factoryRead = this.core.getContract(this.factoryAddress, OikosFactoryABI);
       const vaults: string[] = await factoryRead.getVaults(signerAddress);
       if (vaults.length > 0) {
         vaultAddress = vaults[vaults.length - 1];
@@ -163,7 +163,7 @@ export class LauncherModule {
     this.validate(params);
     const { presaleParams, vaultParams, existingData } = this.buildArgs(params);
 
-    const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI, true);
+    const factory = this.core.getContract(this.factoryAddress, OikosFactoryABI, true);
     const value = params.presale ? parseEther(DEFAULTS.deploymentFee) : 0n;
 
     const sim = await this.core.simulate(
@@ -214,17 +214,17 @@ export class LauncherModule {
 
   async getDeployedVaults(deployerAddress?: string): Promise<string[]> {
     const addr = deployerAddress ?? (await this.core.getAddress());
-    const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI);
+    const factory = this.core.getContract(this.factoryAddress, OikosFactoryABI);
     return factory.getVaults(addr);
   }
 
   async getProtocolParameters() {
-    const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI);
+    const factory = this.core.getContract(this.factoryAddress, OikosFactoryABI);
     return factory.getProtocolParameters();
   }
 
   async getPresaleProtocolParams() {
-    const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI);
+    const factory = this.core.getContract(this.factoryAddress, OikosFactoryABI);
     return factory.getPresaleProtocolParams();
   }
 }

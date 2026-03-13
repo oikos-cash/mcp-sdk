@@ -220,7 +220,7 @@ export {
 
 // ABIs (for advanced users who want direct contract access)
 export {
-  NomaFactoryABI,
+  OikosFactoryABI,
   ExtVaultABI,
   BaseVaultABI,
   ExchangeHelperABI,

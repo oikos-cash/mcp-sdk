@@ -1,4 +1,4 @@
-export { NomaFactoryABI } from './NomaFactory.js';
+export { OikosFactoryABI } from './OikosFactory.js';
 export { ExtVaultABI } from './ExtVault.js';
 export { BaseVaultABI } from './BaseVault.js';
 export { ExchangeHelperABI } from './ExchangeHelper.js';

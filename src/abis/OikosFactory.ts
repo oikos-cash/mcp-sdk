@@ -1,4 +1,4 @@
-export const NomaFactoryABI = [
+export const OikosFactoryABI = [
   {
     "type": "function",
     "name": "deployVault",

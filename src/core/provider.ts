@@ -163,14 +163,17 @@ export class OikosProvider {
     }
   }
 
-  async simulate<T = any>(contract: Contract, method: string, args: any[], value?: bigint): Promise<{
+  async simulate<T = any>(contract: Contract, method: string, args: any[], value?: bigint, gasLimit?: bigint): Promise<{
     success: boolean;
     result?: T;
     error?: string;
     gasEstimate?: bigint;
   }> {
     try {
-      const result = await contract[method].staticCall(...args, value != null ? { value } : {});
+      const overrides: Record<string, any> = {};
+      if (value != null) overrides.value = value;
+      if (gasLimit != null) overrides.gasLimit = gasLimit;
+      const result = await contract[method].staticCall(...args, Object.keys(overrides).length > 0 ? overrides : {});
       const gas = await this.estimateGas(contract, method, args, value);
       return { success: true, result: result as T, gasEstimate: gas };
     } catch (error: any) {
@@ -187,10 +190,10 @@ export class OikosProvider {
     contract: Contract,
     method: string,
     args: any[],
-    opts?: { value?: bigint; gasLimit?: bigint },
+    opts?: { value?: bigint; gasLimit?: bigint; skipSimulate?: boolean },
   ): Promise<TransactionResult> {
-    if (this.simulateBeforeWrite) {
-      const sim = await this.simulate(contract, method, args, opts?.value);
+    if (this.simulateBeforeWrite && !opts?.skipSimulate) {
+      const sim = await this.simulate(contract, method, args, opts?.value, opts?.gasLimit);
       if (!sim.success) {
         throw new ContractError(
           `Transaction would revert: ${sim.error}`,

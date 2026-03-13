@@ -111,7 +111,7 @@ export interface DeployTokenParams {
   initialSupply: HumanAmount;
   maxTotalSupply?: HumanAmount;
   floorPrice: HumanAmount;
-  idoPrice: HumanAmount;
+  idoPrice?: HumanAmount;
   reserveToken?: Address;
   feeTier?: FeeTier;
   dex?: DexProtocol;

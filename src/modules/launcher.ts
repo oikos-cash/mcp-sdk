@@ -43,10 +43,11 @@ export class LauncherModule {
     if (parseFloat(params.floorPrice) <= 0) {
       throw new ValidationError('Floor price must be positive', { field: 'floorPrice' });
     }
-    if (parseFloat(params.idoPrice) <= 0) {
+    const idoPrice = params.idoPrice ?? params.floorPrice;
+    if (parseFloat(idoPrice) <= 0) {
       throw new ValidationError('IDO price must be positive', { field: 'idoPrice' });
     }
-    if (parseFloat(params.idoPrice) < parseFloat(params.floorPrice)) {
+    if (parseFloat(idoPrice) < parseFloat(params.floorPrice)) {
       throw new ValidationError('IDO price must be >= floor price', { field: 'idoPrice' });
     }
     if (params.feeTier && !DEFAULTS.feeTiers.includes(params.feeTier as any)) {
@@ -67,6 +68,7 @@ export class LauncherModule {
     const feeTier = params.feeTier ?? (params.dex === 'pancakeswap' ? 2500 : 3000);
     const useUniswap = params.dex !== 'pancakeswap';
     const supply = params.maxTotalSupply ?? params.initialSupply;
+    const idoPrice = params.idoPrice ?? params.floorPrice;
 
     const presaleParams = {
       softCap: params.presale && params.presaleConfig
@@ -83,7 +85,7 @@ export class LauncherModule {
       decimals: params.decimals,
       initialSupply: parseEther(params.initialSupply),
       maxTotalSupply: parseEther(supply),
-      IDOPrice: parseEther(params.idoPrice),
+      IDOPrice: parseEther(idoPrice),
       floorPrice: parseEther(params.floorPrice),
       token1: reserveToken,
       feeTier,
@@ -106,13 +108,15 @@ export class LauncherModule {
     const { presaleParams, vaultParams, existingData } = this.buildArgs(params);
 
     const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI, true);
-    const value = parseEther(DEFAULTS.deploymentFee);
+    const value = params.presale ? parseEther(DEFAULTS.deploymentFee) : 0n;
 
+    // Skip simulation for deploy — BSC RPC providers often fail staticCall
+    // on complex operations that deploy multiple contracts
     const result = await this.core.executeWrite(
       factory,
       'deployVault',
       [presaleParams, vaultParams, existingData],
-      { value, gasLimit: DEFAULTS.deployGasLimit },
+      { value, gasLimit: DEFAULTS.deployGasLimit, skipSimulate: true },
     );
 
     const receipt = await result.wait();
@@ -160,13 +164,14 @@ export class LauncherModule {
     const { presaleParams, vaultParams, existingData } = this.buildArgs(params);
 
     const factory = this.core.getContract(this.factoryAddress, NomaFactoryABI, true);
-    const value = parseEther(DEFAULTS.deploymentFee);
+    const value = params.presale ? parseEther(DEFAULTS.deploymentFee) : 0n;
 
     const sim = await this.core.simulate(
       factory,
       'deployVault',
       [presaleParams, vaultParams, existingData],
       value,
+      DEFAULTS.deployGasLimit,
     );
 
     return {

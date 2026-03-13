@@ -607,7 +607,7 @@ const oikos_unstake: ToolDef = {
 
 const oikos_deploy_token: ToolDef = {
   name: 'oikos_deploy_token',
-  description: 'Deploy a new token with protocol-owned liquidity on Oikos. WRITES TO BLOCKCHAIN. Costs 1 BNB deployment fee + gas. This is a HIGH-VALUE, IRREVERSIBLE operation. Use oikos_calculate_loan_fees equivalent (simulate) to preview.',
+  description: 'Deploy a new token with protocol-owned liquidity on Oikos. WRITES TO BLOCKCHAIN. Costs 1 BNB fee (presale only) + gas. This is a HIGH-VALUE, IRREVERSIBLE operation.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -616,14 +616,14 @@ const oikos_deploy_token: ToolDef = {
       decimals: { type: 'number', description: 'Token decimals (6-18, usually 18)' },
       initialSupply: { type: 'string', description: 'Initial token supply (e.g. "1000000")' },
       floorPrice: { type: 'string', description: 'Floor/IMV price in BNB (e.g. "0.0001")' },
-      idoPrice: { type: 'string', description: 'Launch price in BNB (must be >= floorPrice)' },
+      idoPrice: { type: 'string', description: 'Launch price in BNB (defaults to floorPrice if omitted)' },
       dex: { type: 'string', description: '"uniswap" or "pancakeswap" (default "uniswap")' },
       feeTier: { type: 'number', description: 'Pool fee tier: 500, 2500, 3000, 10000 (default 3000)' },
       presale: { type: 'boolean', description: 'Enable presale (default false)' },
       presaleSoftCap: { type: 'string', description: 'Presale soft cap in BNB (required if presale=true)' },
       presaleDuration: { type: 'number', description: 'Presale duration in seconds (required if presale=true)' },
     },
-    required: ['name', 'symbol', 'decimals', 'initialSupply', 'floorPrice', 'idoPrice'],
+    required: ['name', 'symbol', 'decimals', 'initialSupply', 'floorPrice'],
   },
   category: 'write',
   handler: async (sdk, args, guardrails) => {

@@ -101,6 +101,11 @@ export const NomaFactoryABI = [
             "name": "pool",
             "type": "address",
             "internalType": "address"
+          },
+          {
+            "name": "vaultAddress",
+            "type": "address",
+            "internalType": "address"
           }
         ]
       }

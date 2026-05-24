@@ -7,7 +7,8 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "oikos-mcp-server": "./dist/bin/oikos-mcp-server.js"
+    "oikos-mcp-server": "./dist/bin/oikos-mcp-server.js",
+    "oikos-rest-server": "./dist/bin/oikos-rest-server.js"
   },
   "exports": {
     ".": {
@@ -18,6 +19,16 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./connectors/rest": {
+      "import": {
+        "types": "./dist/connectors/rest.d.ts",
+        "default": "./dist/connectors/rest.js"
+      },
+      "require": {
+        "types": "./dist/connectors/rest.d.cts",
+        "default": "./dist/connectors/rest.cjs"
       }
     }
   },

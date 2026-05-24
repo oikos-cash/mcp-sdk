@@ -1,44 +1,47 @@
+import { getAddresses, isSupported, SOURCE_TAG } from '@oikos/core-addresses';
 import type { NetworkConfig, DeploymentAddresses, ProtocolAddresses } from './types.js';
 
 // ============================================================================
 // Deployment Addresses per Chain
 // ============================================================================
+//
+// Mainnet (chain 56) addresses come from @oikos/core-addresses, which is
+// pinned to a specific protocol release tag (see SOURCE_TAG). This package
+// no longer hardcodes mainnet addresses — bumping @oikos/core-addresses is
+// the only way to move them.
+//
+// Chains 97 (BSC testnet) and 1337 (localhost) currently mirror mainnet
+// addresses; they were never real and should be treated as best-effort.
+// Override via the SDK config if you run your own deployment.
+
+function loadCoreAddresses(): DeploymentAddresses {
+  if (!isSupported(56)) {
+    throw new Error('@oikos/core-addresses has no deployment for chain 56');
+  }
+  const a = getAddresses(56);
+  return {
+    Factory: a.Factory,
+    Vault: a.Vault,
+    Pool: a.Pool,
+    Proxy: a.Proxy,
+    ExchangeHelper: a.ExchangeHelper,
+    ModelHelper: a.ModelHelper,
+    AdaptiveSupply: a.AdaptiveSupply,
+    RewardsCalculator: a.RewardsCalculator,
+    Resolver: a.Resolver,
+  };
+}
+
+const MAINNET_ADDRESSES = loadCoreAddresses();
 
 export const DEPLOYMENTS: Record<number, DeploymentAddresses> = {
-  56: {
-    Factory: '0x9F5973EC7E5f0781E0fCE71Dd949c997c38508Fc',
-    Vault: '0x6D77a715d2047a69DFdf922876712c4ef17d1788',
-    Pool: '0x104bab30b2983df47dd504114353B0A73bF663CE',
-    Proxy: '0x614da16Af43A8Ad0b9F419Ab78d14D163DEa6488',
-    ExchangeHelper: '0xe9490B6AA9e3847636CD491f9962Ab2658E589F6',
-    ModelHelper: '0x0b94E3c636C967e1e169faeb268C2ca741E9987A',
-    AdaptiveSupply: '0xd0581Ba58A5970F83ac1F2f23be09202db96303d',
-    RewardsCalculator: '0x88F83ab63ccf9129Cbb681145F879790d29cC4e6',
-    Resolver: '0xa78142B2A829AbA5D737af86a14d2BeEE82dDcF9',
-  },
-  97: {
-    Factory: '0x9F5973EC7E5f0781E0fCE71Dd949c997c38508Fc',
-    Vault: '0x6D77a715d2047a69DFdf922876712c4ef17d1788',
-    Pool: '0x104bab30b2983df47dd504114353B0A73bF663CE',
-    Proxy: '0x614da16Af43A8Ad0b9F419Ab78d14D163DEa6488',
-    ExchangeHelper: '0xe9490B6AA9e3847636CD491f9962Ab2658E589F6',
-    ModelHelper: '0x0b94E3c636C967e1e169faeb268C2ca741E9987A',
-    AdaptiveSupply: '0xd0581Ba58A5970F83ac1F2f23be09202db96303d',
-    RewardsCalculator: '0x88F83ab63ccf9129Cbb681145F879790d29cC4e6',
-    Resolver: '0xa78142B2A829AbA5D737af86a14d2BeEE82dDcF9',
-  },
-  1337: {
-    Factory: '0x9F5973EC7E5f0781E0fCE71Dd949c997c38508Fc',
-    Vault: '0x6D77a715d2047a69DFdf922876712c4ef17d1788',
-    Pool: '0x104bab30b2983df47dd504114353B0A73bF663CE',
-    Proxy: '0x614da16Af43A8Ad0b9F419Ab78d14D163DEa6488',
-    ExchangeHelper: '0xe9490B6AA9e3847636CD491f9962Ab2658E589F6',
-    ModelHelper: '0x0b94E3c636C967e1e169faeb268C2ca741E9987A',
-    AdaptiveSupply: '0xd0581Ba58A5970F83ac1F2f23be09202db96303d',
-    RewardsCalculator: '0x88F83ab63ccf9129Cbb681145F879790d29cC4e6',
-    Resolver: '0xa78142B2A829AbA5D737af86a14d2BeEE82dDcF9',
-  },
+  56: MAINNET_ADDRESSES,
+  97: MAINNET_ADDRESSES,
+  1337: MAINNET_ADDRESSES,
 };
+
+/** The pinned upstream tag from @oikos/core-addresses (e.g. "v0.1"). */
+export const CORE_ADDRESSES_TAG = SOURCE_TAG;
 
 // ============================================================================
 // Protocol Addresses (DEX infra) per Chain
@@ -143,7 +146,7 @@ export const DEFAULTS = {
 
 export const KNOWN_TOKENS: Record<number, Record<string, string>> = {
   56: {
-    OKS: '0x614da16Af43A8Ad0b9F419Ab78d14D163DEa6488',
+    OKS: MAINNET_ADDRESSES.Proxy,
     sOKS: '0x6a26974ce348113b57a3fab9ad9fe2975ccde13b',
     WBNB: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c',
   },
@@ -151,7 +154,7 @@ export const KNOWN_TOKENS: Record<number, Record<string, string>> = {
     WBNB: '0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd',
   },
   1337: {
-    OKS: '0x614da16Af43A8Ad0b9F419Ab78d14D163DEa6488',
+    OKS: MAINNET_ADDRESSES.Proxy,
     sOKS: '0x6a26974ce348113b57a3fab9ad9fe2975ccde13b',
     WBNB: '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c',
   },
@@ -164,8 +167,8 @@ export const KNOWN_TOKENS: Record<number, Record<string, string>> = {
 export const KNOWN_VAULTS: Record<number, Record<string, { vault: string; pool: string }>> = {
   56: {
     'OKS/WBNB': {
-      vault: '0x10229DC66ac45b6Ecd2c71ca480EDD013dE701aD',
-      pool: '0x104bab30b2983df47dd504114353B0A73bF663CE',
+      vault: MAINNET_ADDRESSES.Vault,
+      pool: MAINNET_ADDRESSES.Pool,
     },
   },
 };

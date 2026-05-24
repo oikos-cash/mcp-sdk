@@ -216,6 +216,7 @@ export {
   KNOWN_TOKENS,
   KNOWN_VAULTS,
   getProtocolAddresses,
+  CORE_ADDRESSES_TAG,
 } from './config.js';
 
 // ABIs (for advanced users who want direct contract access)
@@ -230,6 +231,7 @@ export {
   IUniswapV3PoolABI,
   ERC20ABI,
   QuoterV2ABI,
+  CORE_ABI_REF,
 } from './abis/index.js';
 
 // Utilities

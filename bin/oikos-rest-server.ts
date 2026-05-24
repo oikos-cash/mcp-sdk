@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { createRestServer } from '../src/connectors/rest.js';
 
 const port = parseInt(process.env.OIKOS_REST_PORT ?? '3000');

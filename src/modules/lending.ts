@@ -129,43 +129,29 @@ export class LendingModule {
   }
 
   async getLoan(vaultAddress: string, userAddress?: string): Promise<LoanPosition | null> {
-    // Loans are stored per-user in the vault. Query via API.
+    // Read canonical loan state directly from the vault. The contract returns
+    // (borrowAmount, collateralAmount, fees, expiry, duration) and signals
+    // "no active loan" by returning all zeros (LendingVault.getActiveLoan).
     const addr = userAddress ?? (await this.core.getAddress());
-    try {
-      const res = await fetch(`${this.apiBaseUrl}/api/loans/user/${addr}`);
-      if (!res.ok) return null;
-      const data: any = await res.json();
-      const events: LoanEvent[] = data.loans ?? [];
+    const vault = this.core.getContract(vaultAddress, BaseVaultABI);
+    const [borrowAmountWei, collateralAmountWei, feesWei, expiry, duration]:
+      [bigint, bigint, bigint, bigint, bigint] = await vault.getActiveLoan(addr);
 
-      // Find the most recent borrow for this vault without a matching payback
-      const vaultEvents = events.filter(
-        (e) => e.vaultAddress?.toLowerCase() === vaultAddress.toLowerCase(),
-      );
+    if (borrowAmountWei === 0n) return null;
 
-      const borrows = vaultEvents.filter((e) => e.eventName === 'Borrow');
-      const paybacks = vaultEvents.filter((e) => e.eventName === 'Payback');
+    const expiryTimestamp = Number(expiry);
+    const durationDays = Math.max(1, Math.ceil(Number(duration) / 86400));
+    const now = Math.floor(Date.now() / 1000);
 
-      if (borrows.length <= paybacks.length) return null;
-
-      const latestBorrow = borrows[borrows.length - 1];
-      const borrowAmount = latestBorrow.args.borrowAmount ?? '0';
-      const duration = Number(latestBorrow.args.duration ?? 0);
-      const durationDays = Math.ceil(duration / 86400);
-      const expiryTimestamp = latestBorrow.timestamp + duration;
-      const now = Math.floor(Date.now() / 1000);
-
-      return {
-        borrowAmount: formatEther(BigInt(borrowAmount)),
-        collateralAmount: '0',
-        fees: this.calculateFeesLocal(formatEther(BigInt(borrowAmount)), durationDays).fees,
-        expiryTimestamp,
-        durationDays,
-        isExpired: now > expiryTimestamp,
-        daysRemaining: Math.max(0, Math.ceil((expiryTimestamp - now) / 86400)),
-      };
-    } catch {
-      return null;
-    }
+    return {
+      borrowAmount: formatEther(borrowAmountWei),
+      collateralAmount: formatEther(collateralAmountWei),
+      fees: formatEther(feesWei),
+      expiryTimestamp,
+      durationDays,
+      isExpired: now > expiryTimestamp,
+      daysRemaining: Math.max(0, Math.ceil((expiryTimestamp - now) / 86400)),
+    };
   }
 
   async getCollateralRequired(vaultAddress: string, borrowAmount: string): Promise<string> {

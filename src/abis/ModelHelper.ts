@@ -25,6 +25,11 @@ export const ModelHelperABI = [
         "name": "vault",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "includeStaked",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "outputs": [
@@ -151,6 +156,11 @@ export const ModelHelperABI = [
             "name": "tickSpacing",
             "type": "int24",
             "internalType": "int24"
+          },
+          {
+            "name": "liquidityType",
+            "type": "uint8",
+            "internalType": "enum LiquidityType"
           }
         ]
       },
@@ -314,10 +324,59 @@ export const ModelHelperABI = [
             "name": "newFloor",
             "type": "uint256",
             "internalType": "uint256"
+          },
+          {
+            "name": "totalInterest",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "initialized",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "stakingContract",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "sToken",
+            "type": "address",
+            "internalType": "address"
           }
         ]
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "totalUnderlyingBalance",
+    "inputs": [
+      {
+        "name": "pool",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "vault",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "totalToken0",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "error",
+    "name": "InsolvencyInvariant",
+    "inputs": []
   }
 ] as const;

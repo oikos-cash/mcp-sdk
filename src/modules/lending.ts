@@ -162,6 +162,15 @@ export class LendingModule {
     }
 
     const amountWei = parseEther(params.amount);
+
+    // LendingVault.addCollateral pulls token0 (the vault token) from
+    // msg.sender via safeTransferFrom, so we need allowance to the vault.
+    const vault = this.core.getContract(params.vaultAddress, BaseVaultABI);
+    const poolAddress: string = await vault.pool();
+    const pool = this.core.getContract(poolAddress, IUniswapV3PoolABI);
+    const token0: string = await pool.token0();
+    await this.core.ensureAllowance(token0, params.vaultAddress, amountWei);
+
     const extVault = this.core.getContract(params.vaultAddress, ExtVaultABI, true);
     return this.core.executeWrite(extVault, 'addCollateral', [amountWei]);
   }

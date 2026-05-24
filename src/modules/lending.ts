@@ -1,8 +1,19 @@
 import { parseEther, formatEther, Contract } from 'ethers';
 import { OikosProvider } from '../core/provider.js';
-import { ExtVaultABI, BaseVaultABI, ModelHelperABI } from '../abis/index.js';
-import { getProtocolAddresses, DEFAULTS } from '../config.js';
+import { ExtVaultABI, BaseVaultABI, ModelHelperABI, IUniswapV3PoolABI } from '../abis/index.js';
+import { getProtocolAddresses, DEFAULTS, KNOWN_TOKENS } from '../config.js';
 import { ValidationError, OikosErrorCode } from '../errors.js';
+
+// Minimal WETH9-style ABI for wrapping native BNB into WBNB.
+const WRAPPED_NATIVE_ABI = [
+  {
+    type: 'function',
+    name: 'deposit',
+    stateMutability: 'payable',
+    inputs: [],
+    outputs: [],
+  },
+] as const;
 import type {
   BorrowParams,
   BorrowResult,
@@ -89,8 +100,35 @@ export class LendingModule {
     }
 
     const amountWei = parseEther(params.amount);
-    const extVault = this.core.getContract(params.vaultAddress, ExtVaultABI, true);
 
+    // The vault pulls token1 from msg.sender via safeTransferFrom inside
+    // paybackLoan, so we need both ERC20 allowance and the funds themselves.
+    const vault = this.core.getContract(params.vaultAddress, BaseVaultABI);
+    const poolAddress: string = await vault.pool();
+    const pool = this.core.getContract(poolAddress, IUniswapV3PoolABI);
+    const token1: string = await pool.token1();
+    const borrower = await this.core.getAddress();
+
+    if (params.wrapNative) {
+      const knownWbnb = KNOWN_TOKENS[this.core.chainId]?.WBNB;
+      if (!knownWbnb || token1.toLowerCase() !== knownWbnb.toLowerCase()) {
+        throw new ValidationError(
+          `wrapNative is only valid when the vault's quote token is WBNB (got ${token1})`,
+          { field: 'wrapNative' },
+        );
+      }
+      const wbnbBalance = await this.core.getTokenBalanceRaw(token1, borrower);
+      if (wbnbBalance < amountWei) {
+        const gap = amountWei - wbnbBalance;
+        const wbnb = this.core.getContract(token1, WRAPPED_NATIVE_ABI, true);
+        const wrap = await this.core.executeWrite(wbnb, 'deposit', [], { value: gap });
+        await wrap.wait();
+      }
+    }
+
+    await this.core.ensureAllowance(token1, params.vaultAddress, amountWei);
+
+    const extVault = this.core.getContract(params.vaultAddress, ExtVaultABI, true);
     const result = await this.core.executeWrite(extVault, 'payback', [amountWei], {
       gasLimit: 1_300_000n,
     });

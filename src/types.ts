@@ -295,6 +295,12 @@ export interface BorrowResult {
 export interface RepayParams {
   vaultAddress: Address;
   amount: HumanAmount;
+  /**
+   * If true and the borrower's WBNB balance is below `amount`, wrap the
+   * shortfall from native BNB by calling WBNB.deposit{value: gap}() before
+   * repaying. Only valid when the vault's quote token (token1) is WBNB.
+   */
+  wrapNative?: boolean;
 }
 
 export interface RepayResult {

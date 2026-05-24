@@ -449,21 +449,29 @@ const oikos_borrow: ToolDef = {
 
 const oikos_repay: ToolDef = {
   name: 'oikos_repay',
-  description: 'Repay an active loan to unlock collateral. WRITES TO BLOCKCHAIN. Specify the BNB amount to repay.',
+  description: 'Repay an active loan to unlock collateral proportionally. WRITES TO BLOCKCHAIN. The vault pulls WBNB (token1) from the borrower via transferFrom, so the SDK auto-approves WBNB allowance to the vault. If the borrower lacks WBNB, set wrapNative=true to wrap native BNB on the fly.',
   inputSchema: {
     type: 'object',
     properties: {
       vaultAddress: { type: 'string', description: 'Vault contract address' },
-      amount: { type: 'string', description: 'BNB amount to repay' },
+      amount: { type: 'string', description: 'WBNB amount to repay (human-readable, e.g. "0.5")' },
+      wrapNative: {
+        type: 'boolean',
+        description: 'When true, wrap any WBNB shortfall from native BNB via WBNB.deposit() before repaying. Only valid for WBNB-quoted vaults.',
+      },
     },
     required: ['vaultAddress', 'amount'],
   },
   category: 'write',
   handler: async (sdk, args, guardrails) => {
     if (guardrails.dryRun) {
-      return dryRunResult('oikos_repay', { amount: args.amount }, true);
+      return dryRunResult('oikos_repay', { amount: args.amount, wrapNative: args.wrapNative }, true);
     }
-    return sdk.lending.repay({ vaultAddress: args.vaultAddress, amount: args.amount });
+    return sdk.lending.repay({
+      vaultAddress: args.vaultAddress,
+      amount: args.amount,
+      wrapNative: args.wrapNative,
+    });
   },
 };
 

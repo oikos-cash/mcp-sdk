@@ -93,26 +93,25 @@ export class OikosSDK {
       }
     }
 
-    // Get active loans and stakes across vaults
+    // Fan out per-vault loan+stake fetches in parallel. The old
+    // sequential loop made portfolio fetches O(N markets * RPC RTT),
+    // which was several seconds on BSC for a long market list.
     const loans: (any & { vaultAddress: string })[] = [];
     const stakes: (any & { vaultAddress: string })[] = [];
-
-    for (const market of markets) {
-      // Check for active loan
-      try {
-        const loan = await this.lending.getLoan(market.vaultAddress, address);
-        if (loan) {
-          loans.push({ ...loan, vaultAddress: market.vaultAddress });
-        }
-      } catch { /* no loan */ }
-
-      // Check for stake
-      try {
-        const stakeInfo = await this.staking.getStakeInfo(market.vaultAddress, address);
-        if (parseFloat(stakeInfo.stakedBalance) > 0) {
-          stakes.push({ ...stakeInfo, vaultAddress: market.vaultAddress });
-        }
-      } catch { /* no stake or staking not enabled */ }
+    const perVault = await Promise.all(
+      markets.map(async (market) => {
+        const [loan, stakeInfo] = await Promise.all([
+          this.lending.getLoan(market.vaultAddress, address).catch(() => null),
+          this.staking.getStakeInfo(market.vaultAddress, address).catch(() => null),
+        ]);
+        return { market, loan, stakeInfo };
+      }),
+    );
+    for (const { market, loan, stakeInfo } of perVault) {
+      if (loan) loans.push({ ...loan, vaultAddress: market.vaultAddress });
+      if (stakeInfo && parseFloat(stakeInfo.stakedBalance) > 0) {
+        stakes.push({ ...stakeInfo, vaultAddress: market.vaultAddress });
+      }
     }
 
     return {

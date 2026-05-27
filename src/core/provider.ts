@@ -17,6 +17,7 @@ import { ERC20ABI } from '../abis/index.js';
 import type { OikosSDKConfig, TransactionResult, TransactionReceiptData } from '../types.js';
 import { OikosError, OikosErrorCode, ContractError, decodeRevertReason } from '../errors.js';
 import { DEFAULTS } from '../config.js';
+import { remoteSignerFromEnv } from './remote-signer.js';
 
 export class OikosProvider {
   public readonly provider: Provider;
@@ -34,12 +35,19 @@ export class OikosProvider {
       staticNetwork: true,
     });
 
-    if (config.privateKey) {
-      this.signer = new Wallet(config.privateKey, this.provider as JsonRpcProvider);
-    } else if (config.signer) {
+    // Signer precedence:
+    //   1. Caller-supplied `signer` (typed, in-process — wins outright)
+    //   2. `privateKey` (local hot wallet — historical default)
+    //   3. OIKOS_REMOTE_SIGNER_URL env (bridge to a host-page wallet —
+    //      used by the in-browser /terminal agent)
+    //   4. null (read-only)
+    if (config.signer) {
       this.signer = config.signer;
+    } else if (config.privateKey) {
+      this.signer = new Wallet(config.privateKey, this.provider as JsonRpcProvider);
     } else {
-      this.signer = null;
+      const remote = remoteSignerFromEnv();
+      this.signer = remote ? remote.connect(this.provider) : null;
     }
   }
 
